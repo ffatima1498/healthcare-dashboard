@@ -56,6 +56,10 @@ export const api = {
     })
     if (p.q) qs.set('q', p.q)
     if (p.status) qs.set('status', p.status)
+    if (p.blood_type) qs.set('blood_type', p.blood_type)
+    if (p.age_min !== undefined) qs.set('age_min', String(p.age_min))
+    if (p.age_max !== undefined) qs.set('age_max', String(p.age_max))
+    if (p.condition) qs.set('condition', p.condition)
     return request<Page<Patient>>(`/patients?${qs}`)
   },
   stats: () => request<Stats>('/patients/stats'),

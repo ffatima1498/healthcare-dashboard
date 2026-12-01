@@ -51,6 +51,10 @@ export interface ListParams {
   page_size: number
   q: string
   status: string
+  blood_type?: string
+  age_min?: number
+  age_max?: number
+  condition?: string
   sort_by: SortKey
   order: 'asc' | 'desc'
 }

@@ -18,13 +18,14 @@ export default function Dashboard() {
       <div className="chart" aria-label="Patients by status">
         {STATUSES.map((s) => {
           const n = data.by_status[s] ?? 0
+          const percent = data.total ? Math.round((n / data.total) * 100) : 0
           return (
             <Link key={s} to={`/patients?status=${s}`} className="bar-row">
               <span className="bar-label">{s}</span>
               <span className="bar-track">
                 <span className={`bar ${s}`} style={{ width: `${data.total ? (n / data.total) * 100 : 0}%` }} />
               </span>
-              <span className="bar-n">{n}</span>
+              <span className="bar-n" aria-label={`${n} patients, ${percent} percent`}>{n}</span>
             </Link>
           )
         })}

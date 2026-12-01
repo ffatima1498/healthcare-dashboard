@@ -15,6 +15,16 @@ docker compose up --build
 
 On first start the backend creates the schema and seeds 22 fictional patients with notes. A `seed_history` marker row is claimed atomically in the same transaction as the seed, so the demo data is inserted exactly once, even with concurrent starts, and never comes back after you delete patients. Reset everything with `docker compose down -v`.
 
+## Docker development with hot reload
+
+Use the development Compose override to run both the Vite frontend and FastAPI backend in watch mode:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+```
+
+The app remains at http://localhost:3000 and the API at http://localhost:8000. Source changes under `frontend/src`, `backend/app`, or `backend/migrations` reload automatically. The default `docker compose up --build` remains the production-style nginx frontend stack.
+
 ## Run without Docker (hot reload)
 
 ```bash
@@ -81,11 +91,11 @@ cd e2e && npm ci && npx playwright install chromium && npm test   # browser test
 
 Tests create uniquely named patients and clean up after themselves. Point `DATABASE_URL` at a throwaway database, not data you care about.
 
-GitHub Actions (`.github/workflows/ci.yml`) runs three jobs on every push and pull request: backend tests (Postgres service container), frontend lint, tests and build, and a Docker job that runs the smoke script and the Playwright tests after both pass, uploading the Playwright report if anything fails.
+GitHub Actions (`.github/workflows/ci.yml`) runs on every push and pull request, and can also be started manually. It runs backend tests (Postgres service container), frontend lint, tests and build, production Docker smoke and Playwright tests, and a development Docker stack check including the frontend-to-backend proxy. Playwright reports are uploaded if browser tests fail.
 
 ## Extras included
 
-Alembic migrations, request logging middleware, sorting and filtering query params, list virtualization and memoization, route-level code splitting, status chart on the dashboard, optional LLM summaries, hot reload for the backend container, tests and CI.
+Alembic migrations, request logging middleware, sorting and filtering query params, list virtualization and memoization, route-level code splitting, status chart on the dashboard, optional LLM summaries, frontend and backend Docker hot reload in development mode, tests and CI.
 
 ## Limitations
 

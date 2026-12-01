@@ -6,7 +6,7 @@ import { api } from '../api'
 import { ErrorMessage, StatusBadge } from '../components/Bits'
 import { fmtDate } from '../format'
 import type { Patient, SortKey } from '../types'
-import { STATUSES } from '../types'
+import { BLOOD_TYPES, STATUSES } from '../types'
 import { useDebounce } from '../useDebounce'
 
 const COLUMNS: { key: SortKey; label: string }[] = [
@@ -40,6 +40,10 @@ export default function PatientList() {
   const [params] = useSearchParams()
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState(params.get('status') ?? '')
+  const [bloodType, setBloodType] = useState(params.get('blood_type') ?? '')
+  const [ageMin, setAgeMin] = useState(params.get('age_min') ?? '')
+  const [ageMax, setAgeMax] = useState(params.get('age_max') ?? '')
+  const [condition, setCondition] = useState(params.get('condition') ?? '')
   const [sort, setSort] = useState<{ sort_by: SortKey; order: 'asc' | 'desc' }>({
     sort_by: 'name',
     order: 'asc',
@@ -47,10 +51,23 @@ export default function PatientList() {
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(25)
   const q = useDebounce(search.trim(), 300)
+  const conditionQuery = useDebounce(condition.trim(), 300)
+  const ageMinNumber = ageMin === '' ? undefined : Number(ageMin)
+  const ageMaxNumber = ageMax === '' ? undefined : Number(ageMax)
 
   const query = useQuery({
-    queryKey: ['patients', { q, status, page, page_size: pageSize, ...sort }],
-    queryFn: () => api.listPatients({ q, status, page, page_size: pageSize, ...sort }),
+    queryKey: ['patients', { q, status, bloodType, ageMinNumber, ageMaxNumber, condition: conditionQuery, page, page_size: pageSize, ...sort }],
+    queryFn: () => api.listPatients({
+      q,
+      status,
+      blood_type: bloodType,
+      age_min: ageMinNumber,
+      age_max: ageMaxNumber,
+      condition: conditionQuery,
+      page,
+      page_size: pageSize,
+      ...sort,
+    }),
     placeholderData: keepPreviousData, // keeps the old rows on screen while typing
   })
 
@@ -65,13 +82,23 @@ export default function PatientList() {
   })
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: 0 })
-  }, [page, pageSize, q, status, sort])
+  }, [page, pageSize, q, status, bloodType, ageMinNumber, ageMaxNumber, conditionQuery, sort])
 
   const totalPages = query.data ? Math.max(1, Math.ceil(query.data.total / query.data.page_size)) : 1
   const resetPage = () => setPage(1)
   const toggleSort = (key: SortKey) => {
     resetPage()
     setSort((s) => ({ sort_by: key, order: s.sort_by === key && s.order === 'asc' ? 'desc' : 'asc' }))
+  }
+  const hasAdvancedFilters = Boolean(bloodType || ageMin || ageMax || condition)
+  const clearFilters = () => {
+    setStatus('')
+    setBloodType('')
+    setAgeMin('')
+    setAgeMax('')
+    setCondition('')
+    setSearch('')
+    resetPage()
   }
 
   return (
@@ -118,6 +145,33 @@ export default function PatientList() {
           ))}
         </select>
       </div>
+      <details className="advanced-filters" open={hasAdvancedFilters}>
+        <summary>Advanced filters</summary>
+        <div className="filter-grid">
+          <label>
+            Blood type
+            <select value={bloodType} onChange={(e) => { setBloodType(e.target.value); resetPage() }}>
+              <option value="">All blood types</option>
+              {BLOOD_TYPES.map((blood) => <option key={blood} value={blood}>{blood}</option>)}
+            </select>
+          </label>
+          <label>
+            Minimum age
+            <input type="number" min="0" max="150" placeholder="Any" value={ageMin} onChange={(e) => { setAgeMin(e.target.value); resetPage() }} />
+          </label>
+          <label>
+            Maximum age
+            <input type="number" min="0" max="150" placeholder="Any" value={ageMax} onChange={(e) => { setAgeMax(e.target.value); resetPage() }} />
+          </label>
+          <label>
+            Condition
+            <input type="search" placeholder="e.g. asthma" value={condition} onChange={(e) => { setCondition(e.target.value); resetPage() }} />
+          </label>
+        </div>
+      </details>
+      {(hasAdvancedFilters || status || search) && (
+        <button type="button" className="btn ghost small clear-filters" onClick={clearFilters}>Clear all filters</button>
+      )}
 
       {query.error && <ErrorMessage error={query.error} retry={() => query.refetch()} />}
 

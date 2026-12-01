@@ -47,12 +47,27 @@ describe('api client', () => {
 
   it('sends list filters as query parameters', async () => {
     respond(200, { items: [], total: 0, page: 1, page_size: 10 })
-    await api.listPatients({ page: 2, page_size: 25, q: 'ann', status: 'critical', sort_by: 'age', order: 'desc' })
+    await api.listPatients({
+      page: 2,
+      page_size: 25,
+      q: 'ann',
+      status: 'critical',
+      blood_type: 'O+',
+      age_min: 30,
+      age_max: 60,
+      condition: 'asthma',
+      sort_by: 'age',
+      order: 'desc',
+    })
     const url = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0] as string
     expect(url).toContain('page=2')
     expect(url).toContain('page_size=25')
     expect(url).toContain('q=ann')
     expect(url).toContain('status=critical')
+    expect(url).toContain('blood_type=O%2B')
+    expect(url).toContain('age_min=30')
+    expect(url).toContain('age_max=60')
+    expect(url).toContain('condition=asthma')
     expect(url).toContain('sort_by=age')
   })
 })

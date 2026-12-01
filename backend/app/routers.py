@@ -1,3 +1,4 @@
+from datetime import date, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
@@ -32,10 +33,19 @@ def list_patients(
     page_size: int = Query(10, ge=1, le=100),
     q: str | None = Query(None, max_length=100),
     status_filter: Status | None = Query(None, alias="status"),
+    blood_type: str | None = Query(None, alias="blood_type"),
+    age_min: int | None = Query(None, ge=0, le=150),
+    age_max: int | None = Query(None, ge=0, le=150),
+    condition: str | None = Query(None, max_length=100),
     sort_by: Literal["name", "last_visit", "status", "age"] = "name",
     order: Literal["asc", "desc"] = "asc",
     db: Session = Depends(get_db),
 ):
+    if age_min is not None and age_max is not None and age_min > age_max:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            "Minimum age cannot be greater than maximum age",
+        )
     stmt = select(Patient)
     if q and q.strip():
         like = f"%{q.strip()}%"
@@ -43,6 +53,18 @@ def list_patients(
         stmt = stmt.where(full_name.ilike(like) | Patient.email.ilike(like))
     if status_filter:
         stmt = stmt.where(Patient.status == status_filter)
+    if blood_type:
+        stmt = stmt.where(Patient.blood_type == blood_type)
+    if age_min is not None:
+        max_birth_date = date.today() - timedelta(days=age_min * 365)
+        stmt = stmt.where(Patient.date_of_birth <= max_birth_date)
+    if age_max is not None:
+        min_birth_date = date.today() - timedelta(days=(age_max + 1) * 365)
+        stmt = stmt.where(Patient.date_of_birth > min_birth_date)
+    if condition and condition.strip():
+        stmt = stmt.where(
+            func.array_to_string(Patient.conditions, " ").ilike(f"%{condition.strip()}%")
+        )
 
     total = db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
 

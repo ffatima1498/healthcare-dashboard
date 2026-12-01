@@ -3,6 +3,14 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   backend:
@@ -79,3 +87,19 @@ jobs:
         run: docker compose logs
       - if: always()
         run: docker compose down -v
+
+  docker-dev:
+    name: Docker development stack
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start development stack
+        run: docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build -d --wait
+      - name: Check frontend and proxied API
+        run: |
+          curl --fail --retry 10 --retry-connrefused --retry-delay 2 http://localhost:3000/
+          curl --fail --retry 10 --retry-connrefused --retry-delay 2 http://localhost:3000/api/health
+      - if: failure()
+        run: docker compose -f docker-compose.yml -f docker-compose.dev.yml logs
+      - if: always()
+        run: docker compose -f docker-compose.yml -f docker-compose.dev.yml down -v

@@ -43,6 +43,16 @@ def test_search_filter_and_sort(client, patient):
     assert asc == sorted(asc) and desc == sorted(desc, reverse=True)
 
 
+def test_advanced_search_filters(client, patient):
+    assert client.get("/patients", params={"blood_type": "O+"}).status_code == 200
+    assert client.get("/patients", params={"condition": "asthma"}).status_code == 200
+    assert client.get("/patients", params={"age_min": 20, "age_max": 80}).status_code == 200
+    assert client.get(
+        "/patients",
+        params={"age_min": 80, "age_max": 20},
+    ).status_code == 422
+
+
 def test_pagination_does_not_overlap(client):
     first = client.get("/patients?page=1&page_size=5").json()["items"]
     second = client.get("/patients?page=2&page_size=5").json()["items"]
