@@ -44,9 +44,22 @@ def test_search_filter_and_sort(client, patient):
 
 
 def test_advanced_search_filters(client, patient):
-    assert client.get("/patients", params={"blood_type": "O+"}).status_code == 200
-    assert client.get("/patients", params={"condition": "asthma"}).status_code == 200
-    assert client.get("/patients", params={"age_min": 20, "age_max": 80}).status_code == 200
+    base = {"q": patient["last_name"]}
+    matches = client.get(
+        "/patients",
+        params={**base, "blood_type": "O+", "age_min": 30, "age_max": 50, "condition": "asthma"},
+    ).json()
+    assert matches["total"] == 1
+    assert matches["items"][0]["id"] == patient["id"]
+
+    for filters in (
+        {"blood_type": "A+"},
+        {"age_min": 50},
+        {"condition": "copd"},
+    ):
+        result = client.get("/patients", params={**base, **filters}).json()
+        assert result["total"] == 0
+
     assert client.get(
         "/patients",
         params={"age_min": 80, "age_max": 20},

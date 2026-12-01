@@ -47,7 +47,7 @@ cd ../frontend && npm install && npm run dev  # :5173, proxies /api to :8000
 | Schema and seed | Alembic migrations run on startup + one-time seed guarded by a `seed_history` marker | Versioned schema, simple to recreate. A test fails if a model changes without a migration. |
 | Summary | Template by default, optional LLM | `GET /patients/{id}/summary` builds a deterministic narrative. With `ANTHROPIC_API_KEY` set it asks Claude for a short chart summary restricted to the recorded facts, and silently falls back to the template on any error. The response reports `method` (`llm` or `template`). |
 
-Lists are paginated, filtered and sorted in SQL (`page`, `page_size`, `q`, `status`, `sort_by`, `order`), so 100+ patients stay fast. Search input is debounced 300 ms. The table is virtualized (`@tanstack/react-virtual`) and rows are memoized, so a 100-row page mounts only the rows in view.
+Lists are paginated, filtered and sorted in SQL (`page`, `page_size`, `q`, `status`, `blood_type`, `age_min`, `age_max`, `condition`, `sort_by`, `order`), so 100+ patients stay fast. Search input is debounced 300 ms. The table is virtualized (`@tanstack/react-virtual`) and rows are memoized, so a 100-row page mounts only the rows in view.
 
 ### Optional AI summaries
 
@@ -58,7 +58,7 @@ Set `ANTHROPIC_API_KEY` in `.env` to enable them. This sends the patient's name,
 | Method | Path | Notes |
 | --- | --- | --- |
 | GET | `/health` | `{"status": "ok"}` |
-| GET | `/patients` | Query: `page`, `page_size` (max 100), `q`, `status`, `sort_by` (name, age, last_visit, status), `order` |
+| GET | `/patients` | Query: `page`, `page_size` (max 100), `q` (name/email), `status`, `blood_type`, `age_min`, `age_max`, `condition`, `sort_by` (name, age, last_visit, status), `order` |
 | GET | `/patients/stats` | Counts by status |
 | GET / PUT / DELETE | `/patients/{id}` | 404 if missing, 422 on invalid body |
 | POST | `/patients` | 201 on success |
@@ -73,7 +73,7 @@ Set `ANTHROPIC_API_KEY` in `.env` to enable them. This sends the patient's name,
 | API integration | pytest against real PostgreSQL | CRUD, pagination, search, sorting, 422 validation, 404s, notes, summary, cascade delete, seed runs once |
 | Frontend unit | Vitest | API client: server validation errors mapped to fields, network failures, 204 handling, query params |
 | Migrations | pytest + Alembic | Models and migrations must produce the same schema |
-| Browser | Playwright (`e2e/`) | Dashboard, 404, search, filter, sort, virtualized list, form validation, create/edit/delete patient, notes and summary, phone-size layout |
+| Browser | Playwright (`e2e/`) | Dashboard, 404, search, status and advanced filters, sort, theme persistence, virtualized list, form validation, create/edit/delete patient, notes and summary, phone-size layout |
 | Static checks | ESLint, `tsc --noEmit` | Run in CI and in `npm run build` |
 | End to end | `scripts/smoke.py` | Through the nginx proxy: SPA routes, then create, note, summary, validation error, delete |
 

@@ -57,6 +57,42 @@ test('status filter and sorting', async ({ page }) => {
   await expect(page.getByRole('columnheader', { name: /Age/ })).toHaveAttribute('aria-sort', 'ascending')
 })
 
+test('advanced filters match blood type, age, and condition and can be cleared', async ({ page }) => {
+  const last = unique()
+  await createPatient(page, last)
+  await page.goto('/patients')
+  await page.getByLabel('Search patients').fill(last)
+
+  await page.locator('details.advanced-filters summary').click()
+  await page.getByLabel('Blood type').selectOption('A+')
+  await page.getByLabel('Minimum age').fill('35')
+  await page.getByLabel('Maximum age').fill('50')
+  await page.getByLabel('Condition').fill('asthma')
+
+  await expect(page.getByText('Page 1 of 1 (1 patients)')).toBeVisible()
+  await expect(page.getByRole('link', { name: new RegExp(`${last}, Casey`) })).toBeVisible()
+
+  await page.getByLabel('Condition').fill('copd')
+  await expect(page.getByText('No patients match')).toBeVisible()
+  await page.getByRole('button', { name: 'Clear all filters' }).click()
+  await expect(page.getByLabel('Search patients')).toHaveValue('')
+  await expect(page.getByText(/Page 1 of \d+ \(\d+ patients\)/)).toBeVisible()
+})
+
+test('theme toggle persists the selected theme after reload', async ({ page }) => {
+  await page.goto('/')
+  const currentTheme = await page.locator('html').getAttribute('data-theme')
+  expect(['light', 'dark']).toContain(currentTheme)
+
+  const nextTheme = currentTheme === 'light' ? 'dark' : 'light'
+  await page.getByRole('button', { name: `Switch to ${nextTheme} theme` }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', nextTheme)
+
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', nextTheme)
+  await expect(page.getByRole('button', { name: `Switch to ${currentTheme} theme` })).toBeVisible()
+})
+
 test('large page sizes render only the visible rows (virtualized)', async ({ page }) => {
   await page.goto('/patients')
   await page.getByLabel('Rows per page').selectOption('100')
